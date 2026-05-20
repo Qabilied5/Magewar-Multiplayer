@@ -239,70 +239,101 @@ window.onload = () => {
     initMultiplayerSocket();
 };
 
-function initMultiplayerSocket() {
-    if (typeof io === 'undefined') {
-        console.warn('Socket.IO client tidak ditemukan. Multiplayer akan dinonaktifkan.');
+function getMultiplayerServerUrl() {
+    if (window.location.protocol === 'file:') {
+        return 'http://localhost:3000';
+    }
+    return window.location.origin;
+}
+
+function loadSocketClient(callback) {
+    if (typeof io !== 'undefined') {
+        callback();
         return;
     }
 
-    socket = io();
+    const script = document.createElement('script');
+    script.src = `${getMultiplayerServerUrl().replace(/\/$/, '')}/socket.io/socket.io.js`;
+    script.onload = callback;
+    script.onerror = () => {
+        console.warn('Socket.IO client gagal dimuat dari', script.src);
+        callback();
+    };
+    document.head.appendChild(script);
+}
 
-    socket.on('connect', () => {
-        log('SYSTEM: Connected to multiplayer server.');
-    });
+function initMultiplayerSocket() {
+    loadSocketClient(() => {
+        if (typeof io === 'undefined') {
+            console.warn('Socket.IO client tidak ditemukan. Multiplayer akan dinonaktifkan.');
+            updateMultiplayerStatus('Multiplayer unavailable. Start the backend server first.');
+            return;
+        }
 
-    socket.on('disconnect', () => {
-        log('SYSTEM: Disconnected from multiplayer server.');
-        updateMultiplayerStatus('Disconnected from server.');
-    });
+        socket = io(getMultiplayerServerUrl(), {
+            transports: ['websocket', 'polling'],
+            reconnectionAttempts: 5,
+            timeout: 5000,
+        });
 
-    socket.on('multiplayer:created', ({ roomCode }) => {
-        currentRoomCode = roomCode;
-        localPlayerId = 'p1';
-        updateMultiplayerStatus(`Room created. Share code: ${roomCode}`);
-        document.getElementById('multiplayer-room-code').innerText = `ROOM CODE: ${roomCode}`;
-        log(`SYSTEM: Room created — ${roomCode}`);
-    });
+        socket.on('connect', () => {
+            log('SYSTEM: Connected to multiplayer server.');
+            updateMultiplayerStatus('Connected to multiplayer server.');
+        });
 
-    socket.on('multiplayer:waiting', ({ roomCode }) => {
-        currentRoomCode = roomCode;
-        updateMultiplayerStatus(`Waiting for opponent... Room ${roomCode}`);
-        log(`SYSTEM: Waiting for opponent in room ${roomCode}`);
-    });
+        socket.on('disconnect', () => {
+            log('SYSTEM: Disconnected from multiplayer server.');
+            updateMultiplayerStatus('Disconnected from server.');
+        });
 
-    socket.on('multiplayer:joined', ({ roomCode }) => {
-        currentRoomCode = roomCode;
-        updateMultiplayerStatus(`Joined room ${roomCode}. Preparing match...`);
-        document.getElementById('multiplayer-room-code').innerText = `ROOM CODE: ${roomCode}`;
-        log(`SYSTEM: Joined room ${roomCode}`);
-    });
+        socket.on('multiplayer:created', ({ roomCode }) => {
+            currentRoomCode = roomCode;
+            localPlayerId = 'p1';
+            updateMultiplayerStatus(`Room created. Share code: ${roomCode}`);
+            document.getElementById('multiplayer-room-code').innerText = `ROOM CODE: ${roomCode}`;
+            log(`SYSTEM: Room created — ${roomCode}`);
+        });
 
-    socket.on('multiplayer:error', ({ message }) => {
-        showToast(message, 'error');
-        updateMultiplayerStatus(message);
-        log(`SYSTEM: ${message}`);
-    });
+        socket.on('multiplayer:waiting', ({ roomCode }) => {
+            currentRoomCode = roomCode;
+            updateMultiplayerStatus(`Waiting for opponent... Room ${roomCode}`);
+            log(`SYSTEM: Waiting for opponent in room ${roomCode}`);
+        });
 
-    socket.on('multiplayer:start', ({ roomCode, playerId }) => {
-        currentRoomCode = roomCode;
-        localPlayerId = playerId;
-        isMultiplayerReady = true;
-        setMode('multiplayer');
-        document.getElementById('multiplayer-overlay').style.display = 'none';
-        updateMultiplayerStatus(`Match started as ${playerId === 'p1' ? 'PLAYER 1' : 'PLAYER 2'}.`);
-        startGame();
-        log(`SYSTEM: Multiplayer match started. You are ${playerId.toUpperCase()}.`);
-    });
+        socket.on('multiplayer:joined', ({ roomCode }) => {
+            currentRoomCode = roomCode;
+            updateMultiplayerStatus(`Joined room ${roomCode}. Preparing match...`);
+            document.getElementById('multiplayer-room-code').innerText = `ROOM CODE: ${roomCode}`;
+            log(`SYSTEM: Joined room ${roomCode}`);
+        });
 
-    socket.on('multiplayer:updateState', ({ state, actionLog }) => {
-        applyServerState(state);
-        if (actionLog) log(actionLog);
-    });
+        socket.on('multiplayer:error', ({ message }) => {
+            showToast(message, 'error');
+            updateMultiplayerStatus(message);
+            log(`SYSTEM: ${message}`);
+        });
 
-    socket.on('multiplayer:opponentLeft', () => {
-        showToast('Opponent left the match.', 'error');
-        updateMultiplayerStatus('Opponent disconnected.');
-        log('SYSTEM: Opponent disconnected from multiplayer room.');
+        socket.on('multiplayer:start', ({ roomCode, playerId }) => {
+            currentRoomCode = roomCode;
+            localPlayerId = playerId;
+            isMultiplayerReady = true;
+            setMode('multiplayer');
+            document.getElementById('multiplayer-overlay').style.display = 'none';
+            updateMultiplayerStatus(`Match started as ${playerId === 'p1' ? 'PLAYER 1' : 'PLAYER 2'}.`);
+            startGame();
+            log(`SYSTEM: Multiplayer match started. You are ${playerId.toUpperCase()}.`);
+        });
+
+        socket.on('multiplayer:updateState', ({ state, actionLog }) => {
+            applyServerState(state);
+            if (actionLog) log(actionLog);
+        });
+
+        socket.on('multiplayer:opponentLeft', () => {
+            showToast('Opponent left the match.', 'error');
+            updateMultiplayerStatus('Opponent disconnected.');
+            log('SYSTEM: Opponent disconnected from multiplayer room.');
+        });
     });
 }
 
