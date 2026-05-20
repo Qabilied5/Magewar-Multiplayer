@@ -43,6 +43,11 @@ const SKINS_DATA = [
 let ownedSkins = JSON.parse(localStorage.getItem("ownedSkins")) || ['default'];
 let equippedSkin = localStorage.getItem("equippedSkin") || 'default';
 
+let socket = null;
+let currentRoomCode = null;
+let localPlayerId = null;
+let isMultiplayerReady = false;
+
 function openSkinShop() {
     const modal = document.getElementById("skin-shop-modal");
     const goldDisplay = document.getElementById("shop-gold");
@@ -231,8 +236,152 @@ function applySkinToCard() {
 window.onload = () => {
     updateGoldUI();
     applySkinToCard();
+    initMultiplayerSocket();
 };
 
+function initMultiplayerSocket() {
+    if (typeof io === 'undefined') {
+        console.warn('Socket.IO client tidak ditemukan. Multiplayer akan dinonaktifkan.');
+        return;
+    }
+
+    socket = io();
+
+    socket.on('connect', () => {
+        log('SYSTEM: Connected to multiplayer server.');
+    });
+
+    socket.on('disconnect', () => {
+        log('SYSTEM: Disconnected from multiplayer server.');
+        updateMultiplayerStatus('Disconnected from server.');
+    });
+
+    socket.on('multiplayer:created', ({ roomCode }) => {
+        currentRoomCode = roomCode;
+        localPlayerId = 'p1';
+        updateMultiplayerStatus(`Room created. Share code: ${roomCode}`);
+        document.getElementById('multiplayer-room-code').innerText = `ROOM CODE: ${roomCode}`;
+        log(`SYSTEM: Room created — ${roomCode}`);
+    });
+
+    socket.on('multiplayer:waiting', ({ roomCode }) => {
+        currentRoomCode = roomCode;
+        updateMultiplayerStatus(`Waiting for opponent... Room ${roomCode}`);
+        log(`SYSTEM: Waiting for opponent in room ${roomCode}`);
+    });
+
+    socket.on('multiplayer:joined', ({ roomCode }) => {
+        currentRoomCode = roomCode;
+        updateMultiplayerStatus(`Joined room ${roomCode}. Preparing match...`);
+        document.getElementById('multiplayer-room-code').innerText = `ROOM CODE: ${roomCode}`;
+        log(`SYSTEM: Joined room ${roomCode}`);
+    });
+
+    socket.on('multiplayer:error', ({ message }) => {
+        showToast(message, 'error');
+        updateMultiplayerStatus(message);
+        log(`SYSTEM: ${message}`);
+    });
+
+    socket.on('multiplayer:start', ({ roomCode, playerId }) => {
+        currentRoomCode = roomCode;
+        localPlayerId = playerId;
+        isMultiplayerReady = true;
+        setMode('multiplayer');
+        document.getElementById('multiplayer-overlay').style.display = 'none';
+        updateMultiplayerStatus(`Match started as ${playerId === 'p1' ? 'PLAYER 1' : 'PLAYER 2'}.`);
+        startGame();
+        log(`SYSTEM: Multiplayer match started. You are ${playerId.toUpperCase()}.`);
+    });
+
+    socket.on('multiplayer:updateState', ({ state, actionLog }) => {
+        applyServerState(state);
+        if (actionLog) log(actionLog);
+    });
+
+    socket.on('multiplayer:opponentLeft', () => {
+        showToast('Opponent left the match.', 'error');
+        updateMultiplayerStatus('Opponent disconnected.');
+        log('SYSTEM: Opponent disconnected from multiplayer room.');
+    });
+}
+
+function updateMultiplayerStatus(message) {
+    const status = document.getElementById('multiplayer-status');
+    if (status) status.innerText = message;
+}
+
+function applyServerState(state) {
+    if (!state) return;
+    ['turn', 'timer', 'active', 'event'].forEach((key) => {
+        if (state[key] !== undefined) game[key] = state[key];
+    });
+    ['p1', 'bot'].forEach((pid) => {
+        if (state[pid]) {
+            Object.keys(state[pid]).forEach((key) => {
+                game[pid][key] = state[pid][key];
+            });
+        }
+    });
+    updateUI();
+}
+
+function openMultiplayerOverlay() {
+    const overlay = document.getElementById('multiplayer-overlay');
+    if (!overlay) return;
+    overlay.style.display = 'flex';
+    updateMultiplayerStatus('Create a room or join with a code.');
+    document.getElementById('multiplayer-room-code').innerText = '';
+}
+
+function closeMultiplayerOverlay() {
+    const overlay = document.getElementById('multiplayer-overlay');
+    if (!overlay) return;
+    overlay.style.display = 'none';
+}
+
+function createMultiplayerRoom() {
+    if (!socket || !socket.connected) {
+        showToast('Multiplayer server unavailable.', 'error');
+        return;
+    }
+    socket.emit('multiplayer:createRoom');
+}
+
+function joinMultiplayerRoom() {
+    const input = document.getElementById('room-code-input');
+    if (!input) return;
+    const roomCode = input.value.trim().toUpperCase();
+    if (!roomCode) {
+        showToast('Enter a valid room code.', 'error');
+        return;
+    }
+    if (!socket || !socket.connected) {
+        showToast('Multiplayer server unavailable.', 'error');
+        return;
+    }
+    socket.emit('multiplayer:joinRoom', { roomCode });
+}
+
+function emitMultiplayerSkill(sid, pid) {
+    if (!socket || !socket.connected || !currentRoomCode) {
+        showToast('Multiplayer server unavailable.', 'error');
+        return;
+    }
+    if (localPlayerId !== pid) {
+        return;
+    }
+    socket.emit('multiplayer:useSkill', {
+        roomCode: currentRoomCode,
+        sid,
+        pid,
+    });
+}
+
+function notifyMultiplayerGameOver(winner) {
+    if (!socket || !socket.connected || !currentRoomCode) return;
+    socket.emit('multiplayer:gameOver', { roomCode: currentRoomCode, winner });
+}
 
 // ARENA GAME - LOGIC GAME BELOW
 
@@ -387,7 +536,7 @@ const SKILLS = [
 
 function setMode(mode) {
   currentGameMode = mode;
-  isPVP = (mode === 'pvp');
+  isPVP = (mode === 'pvp' || mode === 'multiplayer');
 
   if (isPVP && selectedDiff === "insanity") {
     selectedDiff = "normal";
@@ -417,7 +566,9 @@ function setMode(mode) {
 
   if (isPVP) {
     const btnPvp = document.getElementById("btn-pvp");
+    const btnMultiplayer = document.getElementById("btn-multiplayer");
     if (btnPvp) btnPvp.classList.add("active-diff");
+    if (btnMultiplayer && mode === 'multiplayer') btnMultiplayer.classList.add("active-diff");
 
     game.bot.hp = 100;
     game.bot.maxHp = 100;
@@ -432,7 +583,7 @@ function setMode(mode) {
       btn.classList.add("btn-disabled");
     });
     
-    log("MODE: PLAYER VS PLAYER (DUEL)");
+    log(mode === 'multiplayer' ? "MODE: PLAYER VS PLAYER (ONLINE)" : "MODE: PLAYER VS PLAYER (DUEL)");
   } else {
     localStorage.removeItem("pvpSentinel");
     const btnPve = document.getElementById("btn-pve");
@@ -739,9 +890,13 @@ function playIntro(callback) {
 function initiateBattle() {
     const overlay = document.getElementById("start-overlay");
     
+    if (currentGameMode === 'multiplayer') {
+        openMultiplayerOverlay();
+        return;
+    }
+
     // jika mode adalah PvP
     if (currentGameMode === 'pvp') {
-        // openPvPPicker(); // --> Ganti OVERLAY HINT dlu
         document.getElementById("pvp-hint-modal").style.display = "flex"; 
         return;
     }
@@ -972,6 +1127,12 @@ function startEvent() {
 }
 
 function useSkill(sid, pid) {
+  if (currentGameMode === 'multiplayer') {
+    if (pid !== localPlayerId || pid !== game.turn || !game.active || game[pid].freeze > 0) return;
+    emitMultiplayerSkill(sid, pid);
+    return;
+  }
+
   if (pid !== game.turn || !game.active || game[pid].freeze > 0) return;
   const s = SKILLS.find((x) => x.id === sid);
   const now = Date.now();
@@ -1130,6 +1291,13 @@ function useSkill(sid, pid) {
 function changeTurn() {
   if (!game.active) return;
 
+  if (currentGameMode === 'multiplayer') {
+    if (socket && socket.connected && currentRoomCode) {
+      socket.emit('multiplayer:passTurn', { roomCode: currentRoomCode, pid: game.turn });
+    }
+    return;
+  }
+
   game.turn = game.turn === "p1" ? "bot" : "p1";
   game.timer = 5.0;
 
@@ -1274,6 +1442,9 @@ function log(m) {
 
 function win(id) {
   game.active = false;
+  if (currentGameMode === 'multiplayer') {
+    notifyMultiplayerGameOver(id);
+  }
 
   // Reset efek visual Insanity dan guncangan arena
   document.body.classList.remove("insanity-active");
