@@ -1,0 +1,304 @@
+/* ============================================================
+   SKIN: GOLDEN (LUXURY PRESTIGE)
+   skin-player-golden.css
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap');
+
+.card.skin-golden {
+    --gold-light:   #f5d97a;
+    --gold-mid:     #c9a227;
+    --gold-deep:    #7a5c00;
+    --gold-shine:   #fff0a0;
+    --obsidian:     #0d0c08;
+    --obsidian-2:   #161410;
+    --obsidian-3:   #1f1c14;
+    --ruby-bar:     #b8282a;
+    --sapphire-bar: #2255cc;
+}
+
+.card.skin-golden {
+    background:
+        radial-gradient(ellipse at 30% 0%,   rgba(201,162,39,0.10) 0%, transparent 60%),
+        radial-gradient(ellipse at 70% 100%,  rgba(201,162,39,0.08) 0%, transparent 60%),
+        linear-gradient(160deg, #1a1710 0%, #0d0c08 60%, #12100a 100%);
+
+    border: 1px solid var(--gold-mid);
+    outline: 1px solid var(--gold-deep);
+    outline-offset: 3px;
+
+    box-shadow:
+        0 0 0 3px var(--obsidian),
+        0 0 0 4px var(--gold-deep),
+        0 8px 40px rgba(201,162,39,0.18),
+        inset 0 1px 0 rgba(245,217,122,0.15),
+        inset 0 -1px 0 rgba(201,162,39,0.08);
+
+    border-radius: 6px;
+    position: relative;
+    overflow: hidden;
+}
+
+@keyframes gold-shimmer {
+    0%   { transform: translateX(-120%) skewX(-20deg); }
+    100% { transform: translateX(220%)  skewX(-20deg); }
+}
+
+.card.skin-golden::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        105deg,
+        transparent 30%,
+        rgba(245,217,122,0.06) 48%,
+        rgba(255,240,160,0.12) 50%,
+        rgba(245,217,122,0.06) 52%,
+        transparent 70%
+    );
+    pointer-events: none;
+    animation: gold-shimmer 4s ease-in-out infinite;
+    z-index: 0;
+}
+
+.card.skin-golden::after {
+    content: '';
+    position: absolute;
+    top: 4px; left: 4px;
+    width: 28px; height: 28px;
+    border-top: 2px solid var(--gold-mid);
+    border-left: 2px solid var(--gold-mid);
+    border-radius: 2px 0 0 0;
+    pointer-events: none;
+    z-index: 1;
+    box-shadow: 1px 1px 6px rgba(201,162,39,0.3);
+}
+
+.card.skin-golden h2 {
+    color: var(--gold-light) !important;
+    font-family: 'Cinzel', serif !important;
+    font-size: 1rem !important;
+    font-weight: 900;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    text-shadow:
+        0 0 12px rgba(201,162,39,0.7),
+        0 0 30px rgba(201,162,39,0.3),
+        0 1px 0 #000;
+    margin-bottom: 4px;
+    position: relative;
+    z-index: 2;
+}
+
+.card.skin-golden .bar-label {
+    color: var(--gold-mid);
+    font-family: 'Cinzel', serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    position: relative;
+    z-index: 2;
+}
+
+.card.skin-golden .bar-icon {
+    filter: sepia(1) saturate(2) hue-rotate(10deg) brightness(1.2);
+}
+
+.card.skin-golden .bar-bg {
+    background: var(--obsidian);
+    border: 1px solid var(--gold-deep);
+    border-radius: 2px;
+    box-shadow:
+        inset 0 1px 4px rgba(0,0,0,0.8),
+        0 0 6px rgba(201,162,39,0.1);
+    position: relative;
+    z-index: 2;
+}
+
+@keyframes bar-glow {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.80; }
+}
+
+.card.skin-golden .hp-fill {
+    background: linear-gradient(90deg,
+        #6b0d0d 0%,
+        #b8282a 50%,
+        #e0403f 85%,
+        #ff9090 100%
+    );
+    box-shadow:
+        0 0 8px rgba(184,40,42,0.6),
+        inset 0 1px 0 rgba(255,150,150,0.3);
+    border-radius: 1px;
+    animation: bar-glow 2.5s ease-in-out infinite;
+}
+
+.card.skin-golden .mana-fill {
+    background: linear-gradient(90deg,
+        #0a1a6b 0%,
+        #2255cc 50%,
+        #3a80f0 85%,
+        #90c0ff 100%
+    );
+    box-shadow:
+        0 0 8px rgba(34,85,204,0.6),
+        inset 0 1px 0 rgba(150,200,255,0.3);
+    border-radius: 1px;
+    animation: bar-glow 3s ease-in-out infinite;
+}
+
+.card.skin-golden .bar-text {
+    color: var(--gold-shine);
+    font-family: 'Crimson Text', serif;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-shadow: 0 0 6px rgba(255,240,160,0.6);
+}
+
+.card.skin-golden #p1-skills,
+.card.skin-golden #bot-skills {
+    gap: 6px;
+    position: relative;
+    z-index: 2;
+}
+
+.card.skin-golden #p1-skills::before,
+.card.skin-golden #bot-skills::before {
+    content: '';
+    display: block;
+    grid-column: 1 / -1;
+    height: 1px;
+    background: linear-gradient(90deg,
+        transparent,
+        var(--gold-mid) 30%,
+        var(--gold-light) 50%,
+        var(--gold-mid) 70%,
+        transparent
+    );
+    margin-bottom: 2px;
+}
+
+.card.skin-golden .skill-box {
+    position: relative;
+}
+
+.card.skin-golden .key-hint {
+    color: var(--gold-mid) !important;
+    font-family: 'Cinzel', serif;
+    letter-spacing: 0.05em;
+}
+
+.card.skin-golden .skill-btn {
+    background: linear-gradient(160deg,
+        #211c0e 0%,
+        #1a1508 60%,
+        #251f0c 100%
+    );
+    border: 1px solid var(--gold-mid);
+    border-bottom-width: 2px;
+    border-radius: 3px;
+    color: var(--gold-light);
+    font-family: 'Cinzel', serif;
+    font-size: 0.58rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-shadow: 0 0 8px rgba(201,162,39,0.5);
+    padding: 8px 6px;
+    cursor: pointer;
+
+    box-shadow:
+        0 0 0 1px var(--gold-deep),
+        0 2px 8px rgba(0,0,0,0.6),
+        inset 0 1px 0 rgba(245,217,122,0.12);
+
+    transition:
+        background     0.15s ease,
+        box-shadow     0.15s ease,
+        transform      0.10s ease,
+        color          0.15s ease;
+
+    position: relative;
+    overflow: hidden;
+}
+
+.card.skin-golden .skill-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        105deg,
+        transparent 40%,
+        rgba(255,240,160,0.10) 50%,
+        transparent 60%
+    );
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+}
+
+.card.skin-golden .skill-btn:hover:not(:disabled) {
+    background: linear-gradient(160deg,
+        #3b2e07 0%,
+        #2e2208 60%,
+        #3f3209 100%
+    );
+    color: var(--gold-shine);
+    text-shadow:
+        0 0 12px rgba(255,240,160,0.9),
+        0 0 24px rgba(201,162,39,0.5);
+    box-shadow:
+        0 0 0 1px var(--gold-light),
+        0 4px 16px rgba(201,162,39,0.35),
+        inset 0 1px 0 rgba(255,240,160,0.25);
+    transform: translateY(-1px);
+}
+
+.card.skin-golden .skill-btn:hover:not(:disabled)::before {
+    opacity: 1;
+}
+
+.card.skin-golden .skill-btn:active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow:
+        0 0 0 1px var(--gold-mid),
+        0 1px 4px rgba(0,0,0,0.8),
+        inset 0 2px 4px rgba(0,0,0,0.5);
+}
+
+.card.skin-golden .skill-btn:disabled {
+    opacity: 0.45;
+    filter: grayscale(0.4);
+    cursor: not-allowed;
+}
+
+.card.skin-golden .cd-overlay {
+    background: rgba(5, 4, 2, 0.72);
+    border-radius: 3px;
+    border: 1px solid rgba(201,162,39,0.15);
+}
+
+.card.skin-golden .cd-text {
+    color: var(--gold-shine);
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-shadow: 0 0 8px rgba(255,240,160,0.8);
+}
+
+.card.skin-golden .debuff-label {
+    color: #e05555;
+    font-family: 'Crimson Text', serif;
+    font-style: italic;
+    text-shadow: 0 0 8px rgba(224,85,85,0.6);
+}
+
+.card.skin-golden .sentinel-badge {
+    color: var(--gold-mid);
+    font-family: 'Cinzel', serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-shadow: 0 0 10px rgba(201,162,39,0.5);
+}

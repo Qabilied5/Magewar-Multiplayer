@@ -1,0 +1,107 @@
+/* ============================================================
+   SKIN: VOID WALKER
+   ============================================================ */
+
+.card.skin-void {
+    background: rgba(10, 0, 20, 0.6); /* Gelap Pekat */
+    backdrop-filter: blur(25px) saturate(150%);
+    border: 1px solid rgba(138, 43, 226, 0.4);
+    box-shadow: 0 0 30px rgba(75, 0, 130, 0.5), 
+                inset 0 0 20px rgba(138, 43, 226, 0.2);
+    overflow: hidden;
+}
+
+.card.skin-void::before,
+.card.skin-void::after {
+    border-color: #8a2be2; 
+    filter: drop-shadow(0 0 5px #8a2be2);
+    opacity: 0.9;
+}
+
+.card.skin-void h2 {
+    color: #bc85ff !important;
+    text-shadow: 0 0 15px #8a2be2, 0 0 5px #fff;
+    letter-spacing: 5px;
+}
+
+.card.skin-void h2::after {
+    background: linear-gradient(90deg, transparent, #8a2be2, transparent);
+}
+
+.card.skin-void .hp-fill {
+    background: linear-gradient(90deg, #2e004f, #6a0dad, #a855f7);
+    box-shadow: 0 0 10px rgba(168, 85, 247, 0.6);
+}
+
+.card.skin-void .mana-fill {
+    background: linear-gradient(90deg, #000428, #004e92, #00d4ff);
+    box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+}
+
+@keyframes void-pulse {
+    0% { box-shadow: 0 0 20px rgba(75, 0, 130, 0.4); }
+    50% { box-shadow: 0 0 40px rgba(138, 43, 226, 0.7); }
+    100% { box-shadow: 0 0 20px rgba(75, 0, 130, 0.4); }
+}
+
+.card.skin-void.active-turn {
+    animation: void-pulse 2s infinite ease-in-out;
+    border-color: #bc85ff;
+}
+
+.card.skin-void .skill-btn {
+    border-color: rgba(138, 43, 226, 0.3);
+    background: rgba(20, 0, 40, 0.5);
+}
+
+/* SKILLS */
+
+/* VOID WALKER SKILLS STYLE */
+.card.skin-void #p1-skills {
+    gap: 10px;
+}
+
+.card.skin-void #p1-skills .skill-btn {
+    background: rgba(20, 0, 40, 0.7);
+    border: 1px solid rgba(138, 43, 226, 0.6);
+    border-radius: 4px;
+    color: #bc85ff;
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    text-shadow: 0 0 5px #8a2be2;
+    box-shadow: inset 0 0 10px rgba(138, 43, 226, 0.2);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.card.skin-void #p1-skills .skill-btn::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle at center, rgba(138, 43, 226, 0.2) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.card.skin-void #p1-skills .skill-btn:hover:not(:disabled) {
+    background: rgba(40, 0, 80, 0.9);
+    border-color: #bc85ff;
+    color: #fff;
+    box-shadow: 0 0 15px rgba(138, 43, 226, 0.5), inset 0 0 15px rgba(138, 43, 226, 0.3);
+    transform: translateY(-2px);
+}
+
+.card.skin-void #p1-skills .skill-btn:hover:not(:disabled)::before {
+    opacity: 1;
+}
+
+.card.skin-void .cd-text {
+    color: #bc85ff;
+    text-shadow: 0 0 10px #8a2be2, 0 0 20px #000;
+}
+
+.card.skin-void .cd-overlay {
+    background: rgba(10, 0, 20, 0.7);
+    border-top: 1px solid #8a2be2;
+}
