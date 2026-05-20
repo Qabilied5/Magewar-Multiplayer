@@ -967,7 +967,7 @@ function updateDamageTracker(amount) {
         let percentage = Math.min((totalMatchDamage / MAX_DAMAGE_EVENT) * 100, 100);
         progressBar.style.width = percentage + "%";
         
-        if (totalMatchDamage >= 1000 && !hasReachedMidEvent) {
+        if (totalMatchDamage >= 1000 && !hasReachedMidEvent && currentGameMode !== 'multiplayer') {
             hasReachedMidEvent = true; // Kunci agar tidak spam heal
             
             ["p1", "bot"].forEach((pid) => {
@@ -1439,25 +1439,25 @@ function updateUI() {
       } else {
         over.style.height = "0%";
         txt.innerText = "";
-        if (s.id === "super_heal") {
-          if (hpPercent < 30) {
-            btn.disabled =
-              game.turn !== p || game[p].mana < s.cost || game[p].freeze > 0;
-            btn.classList.toggle("ready-to-use", !btn.disabled);
-            btn.innerText = s.name;
-            btn.style.fontSize = "";
-          } else {
-            btn.disabled = true;
-            btn.innerText = "SUPER HEAL <30HP";
-            btn.classList.remove("ready-to-use");
-            btn.style.fontSize = "9px";
-          }
-        } else {
-          btn.disabled =
-            game.turn !== p || game[p].mana < s.cost || game[p].freeze > 0;
-          btn.innerText = s.name;
-          btn.style.fontSize = "";
-        }
+            if (s.id === "super_heal") {
+              if (hpPercent < 30) {
+                // Disable unless this client is the local player in multiplayer
+                btn.disabled = (currentGameMode === 'multiplayer' ? (localPlayerId !== p) : false) || game.turn !== p || game[p].mana < s.cost || game[p].freeze > 0;
+                btn.classList.toggle("ready-to-use", !btn.disabled);
+                btn.innerText = s.name;
+                btn.style.fontSize = "";
+              } else {
+                btn.disabled = true;
+                btn.innerText = "SUPER HEAL <30HP";
+                btn.classList.remove("ready-to-use");
+                btn.style.fontSize = "9px";
+              }
+            } else {
+              // Ensure only the local player can interact with their opponent's buttons in multiplayer
+              btn.disabled = (currentGameMode === 'multiplayer' ? (localPlayerId !== p) : false) || game.turn !== p || game[p].mana < s.cost || game[p].freeze > 0;
+              btn.innerText = s.name;
+              btn.style.fontSize = "";
+            }
       }
     });
   });
@@ -1589,12 +1589,14 @@ window.addEventListener("keydown", (e) => {
 
   const key = e.key.toLowerCase();
 
-  if (P1_KEYS.includes(key)) {
+  // Only accept P1 keys when this client is player1 (or in PvE local)
+  if (localPlayerId === 'p1' && P1_KEYS.includes(key)) {
     const index = P1_KEYS.indexOf(key);
     if (SKILLS[index]) useSkill(SKILLS[index].id, "p1");
   }
 
-  if (isPVP && P2_KEYS.includes(key)) {
+  // Only accept P2 keys when this client is player2 (multiplayer) or when playing local PvP
+  if ((localPlayerId === 'bot' || (isPVP && currentGameMode !== 'multiplayer')) && P2_KEYS.includes(key)) {
     const index = P2_KEYS.indexOf(key);
     if (SKILLS[index]) useSkill(SKILLS[index].id, "bot");
   }
