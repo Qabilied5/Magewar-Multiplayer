@@ -354,6 +354,10 @@ function applyServerState(state) {
             });
         }
     });
+    if (state.turn) {
+        document.body.classList.remove("active-p1", "active-bot");
+        document.body.classList.add(`active-${game.turn}`);
+    }
     updateUI();
 }
 
@@ -1160,6 +1164,8 @@ function startEvent() {
 function useSkill(sid, pid) {
   if (currentGameMode === 'multiplayer') {
     if (pid !== localPlayerId || pid !== game.turn || !game.active || game[pid].freeze > 0) return;
+    const skill = SKILLS.find((x) => x.id === sid);
+    if (!skill || game[pid].mana < skill.cost || Date.now() < game[pid].cds[sid]) return;
     emitMultiplayerSkill(sid, pid);
     return;
   }
@@ -1324,7 +1330,15 @@ function changeTurn() {
 
   if (currentGameMode === 'multiplayer') {
     if (socket && socket.connected && currentRoomCode) {
+      const nextTurn = game.turn === "p1" ? "bot" : "p1";
       socket.emit('multiplayer:passTurn', { roomCode: currentRoomCode, pid: game.turn });
+      game.turn = nextTurn;
+      game.timer = 5.0;
+      document.body.classList.remove("active-p1", "active-bot");
+      document.body.classList.add(`active-${game.turn}`);
+      updateDebuffLabel("p1");
+      updateDebuffLabel("bot");
+      updateUI();
     }
     return;
   }
